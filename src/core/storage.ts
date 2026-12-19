@@ -36,6 +36,9 @@ export class ValidatedCollection<T> {
       cursor: result.hasMore ? (result.cursor ?? null) : null,
     };
   }
+  count(where?: QueryOptions["where"]): Promise<number> {
+    return this.source.count(where);
+  }
   async all(options: QueryOptions = {}): Promise<T[]> {
     const items: T[] = [];
     let cursor: string | null = null;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.10 - 2026-12-19
+
+- Keep untitled Grokipedia articles with usable introductions in the competition for a match. They cannot become destinations or justify a missing-topic draft. Close competitors and matching search labels still require review.
+- Distinguish incomplete candidate retrieval, unavailable search, missing sections and local scoring failures in diagnostics and the admin UI.
+- Record unchanged encyclopedia destinations as rechecks. Log the result, status and reason of separate destination checks so an archive rate limit remains visible alongside a broken original.
+- Page through history with indexed counts for unfiltered and narrow requests. Broad filters retain only the requested page during scanning.
+
 ## 0.2.9 - 2026-10-24
 
 - Reject oversized local scorer responses and timeouts immediately before destroying the HTTP stream. This closes a Node 24 event-order race detected by the cross-version CI matrix; a late response end cannot resolve a rejected request.

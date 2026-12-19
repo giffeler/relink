@@ -212,6 +212,7 @@ describe("persistent link maintenance on Node SQLite", () => {
         replacement: null,
       });
     }
+    const fetchPage = vi.spyOn(store.history, "page");
     for (const [offset, expected] of [
       [0, second],
       [1, first],
@@ -222,9 +223,91 @@ describe("persistent link maintenance on Node SQLite", () => {
         ),
       });
       expect(snapshot.total).toBe(2);
+      if (offset === 0)
+        expect(fetchPage).toHaveBeenCalledWith(
+          expect.objectContaining({ limit: 1 }),
+        );
       expect(snapshot.history[0]?.linkId).toBe(expected.id);
       expect(snapshot.links.map((link) => link.url)).toEqual([expected.url]);
     }
+    const filtered = await adminSnapshot(store, {
+      request: new Request(
+        "https://site.example/?view=history&domain=first.example",
+      ),
+    });
+    expect(filtered.total).toBe(1);
+    expect(filtered.history[0]?.linkId).toBe("a");
+  });
+  it("logs an archive rate limit independently of a missing original", async () => {
+    const { store } = await fixture();
+    const link = newLink("archived", "https://external.example/article", NOW);
+    link.replacement = archiveRule;
+    const transport = {
+      fetch: async (url: string) =>
+        response(url === link.url ? 404 : 429, "", url),
+    };
+    const logs: Array<Record<string, unknown>> = [];
+    const engine = new RelinkEngine({
+      store,
+      content: contentAccess([]),
+      transport,
+      options,
+      clock: () => NOW,
+      log: async (record) => {
+        logs.push(record);
+      },
+    });
+    await store.links.put(link.id, link);
+    await store.saveState({ ...initialState(), nextScanAt: NOW + DAY });
+    await engine.tick();
+    expect(
+      logs.find((record) => record["event"] === "link.checked"),
+    ).toMatchObject({
+      result: "broken",
+      status: 404,
+      replacement: "archive",
+      destinationResult: "unverifiable",
+      destinationReason: "rate-limited",
+      destinationStatus: 429,
+    });
+    expect(JSON.stringify(logs)).not.toContain(link.url);
+  });
+  it("keeps the filtered history count across cursor boundaries", async () => {
+    const { store } = await fixture();
+    for (let i = 0; i < 110; i++) {
+      const id = String(i);
+      await store.links.put(
+        id,
+        newLink(
+          id,
+          "https://" + (i % 2 ? "odd" : "even") + ".example/" + id,
+          NOW,
+        ),
+      );
+      await store.history.put(id, {
+        schemaVersion: 1,
+        id,
+        linkId: id,
+        at: NOW + i,
+        event: "checked",
+        result: null,
+        destination: null,
+        replacement: null,
+      });
+    }
+    const snapshot = await adminSnapshot(store, {
+      request: new Request(
+        "https://site.example/?view=history&domain=odd.example&offset=49&limit=5",
+      ),
+    });
+    expect(snapshot.total).toBe(55);
+    expect(snapshot.history.map((e) => e.linkId)).toEqual([
+      "11",
+      "9",
+      "7",
+      "5",
+      "3",
+    ]);
   });
   it("scans published content only, shares identical targets, resumes batches, and sweeps removed occurrences", async () => {
     const { store } = await fixture();

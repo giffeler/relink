@@ -20,6 +20,8 @@ const targetUrl = "https://grokipedia.com/page/Example_article";
 function fixture({
   alias = false,
   competitor = false,
+  untitled = false,
+  otherScore = 0.9,
   searchFails = false,
   targetStatus = 200,
   fragments = [""] as readonly string[],
@@ -53,13 +55,22 @@ function fixture({
         }),
         url,
       );
+    if (untitled && url.endsWith("/Other_example_article"))
+      return response(200, html("", "en", url), url);
     if (url.includes("/api/"))
       return response(
         searchFails ? 503 : 200,
         JSON.stringify({
           results: [
             { slug: alias ? "Alternative_title" : "Example_article", title },
-            ...(competitor ? [{ slug: "Other_example_article", title }] : []),
+            ...(competitor || untitled
+              ? [
+                  {
+                    slug: "Other_example_article",
+                    title: competitor ? title : "Broader topic",
+                  },
+                ]
+              : []),
           ],
         }),
         url,
@@ -85,7 +96,10 @@ function fixture({
   const scorer = {
     score: vi.fn(async (_source: string, candidates: readonly string[]) => {
       if (scorerFails) throw new Error("Offline");
-      return { model: SEMANTIC_MODEL, scores: candidates.map(() => score) };
+      return {
+        model: SEMANTIC_MODEL,
+        scores: candidates.map((_, i) => (i ? otherScore : score)),
+      };
     }),
   };
   const link = newLink("wiki", sourceUrl, NOW);
@@ -147,10 +161,30 @@ describe("local article matching", () => {
     });
     expect(f.fetch).not.toHaveBeenCalled();
   });
+  it("uses an untitled secondary article only as a competitor, never as a destination or proof of absence", async () => {
+    const result = await fixture({ untitled: true, otherScore: 0.65 }).run();
+    expect(result).toMatchObject({
+      kind: "found",
+      replacement: { url: targetUrl },
+    });
+    expect(result.assessment?.candidates[1]).toMatchObject({
+      reason: "target-evidence-missing",
+      decision: "review",
+    });
+    for (const options of [
+      { otherScore: 0.87 },
+      { competitor: true, otherScore: 0.5 },
+      { targetStatus: 404, otherScore: 0.3 },
+    ]) {
+      expect(await fixture({ untitled: true, ...options }).run()).toMatchObject(
+        { kind: "ambiguous", assessment: { suggestion: null } },
+      );
+    }
+  });
   it.each([
     [{ searchFails: true }, "unavailable", "search-unavailable"],
     [{ scorerFails: true }, "unavailable", "semantic-unavailable"],
-    [{ fragments: ["#Missing"] }, "ambiguous", "article-mismatch"],
+    [{ fragments: ["#Missing"] }, "ambiguous", "fragment-mismatch"],
     [{ score: 0.65 }, "ambiguous", "article-mismatch"],
   ] as const)(
     "keeps uncertain outcomes out of automatic replacements",

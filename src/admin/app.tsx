@@ -23,6 +23,10 @@ const matchingLabels: Record<string, MessageKey> = {
   unavailable: "matchUnavailable",
   "no-suitable-match": "grokipedia-missing",
   "multiple-candidates": "matchReview",
+  "target-evidence-missing": "matchUntitled",
+  "target-unavailable": "matchTargetUnavailable",
+  "search-unavailable": "matchSearchUnavailable",
+  "semantic-unavailable": "matchModelUnavailable",
   eligible: "matchEligible",
   review: "matchReview",
   rejected: "matchRejected",
@@ -799,15 +803,16 @@ export function RelinkApp({
                   <h3>{t("matching")}</h3>
                   <p>{t("matchHelp")}</p>
                   <p>
-                    {t(
-                      matchingLabels[detail.link.matching.status] ??
-                        "matchUnavailable",
-                    )}{" "}
-                    ·{" "}
-                    {t(
-                      matchingLabels[detail.link.matching.reason] ??
-                        "matchUnavailable",
-                    )}
+                    {Array.from(
+                      new Set([
+                        matchingLabels[detail.link.matching.status] ??
+                          "matchUnavailable",
+                        matchingLabels[detail.link.matching.reason] ??
+                          "matchUnavailable",
+                      ]),
+                    )
+                      .map((key) => t(key))
+                      .join(" · ")}
                   </p>
                   {detail.link.matching.sourceUrl && (
                     <p>
@@ -842,7 +847,8 @@ export function RelinkApp({
                             busy ||
                             !canManage ||
                             candidate.decision === "rejected" ||
-                            candidate.reason === "fragment-mismatch"
+                            candidate.reason === "fragment-mismatch" ||
+                            candidate.reason === "target-evidence-missing"
                           }
                           onClick={() => {
                             if (detail.link)

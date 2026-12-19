@@ -7,7 +7,11 @@ import type { AdminSnapshot } from "./core/api.js";
 import { extractOccurrences } from "./core/extract.js";
 import { indexedPaths } from "./core/paths.js";
 import { commandInputSchema, optionsSchema } from "./core/schema.js";
-import type { CommandInput, ResolvedOptions } from "./core/schema.js";
+import type {
+  CommandInput,
+  ResolvedOptions,
+  HistoryEntry,
+} from "./core/schema.js";
 import { RelinkStore, storageDefinition } from "./core/storage.js";
 import { isPublicUrl } from "./core/url.js";
 import { adminConfiguration, VERSION } from "./metadata.js";
@@ -107,17 +111,41 @@ export async function adminSnapshot(
       );
     })
     .sort((a, b) => a.nextCheckAt - b.nextCheckAt || a.id.localeCompare(b.id));
-  const matchingIds = new Set(matches.map((link) => link.id));
-  const matchingHistory =
-    query.view === "history"
-      ? (await store.history.all({ orderBy: { at: "desc" } })).filter((entry) =>
-          matchingIds.has(entry.linkId),
-        )
-      : [];
-  const history = matchingHistory.slice(
-    query.offset,
-    query.offset + query.limit,
-  );
+  const history: HistoryEntry[] = [];
+  let total = matches.length;
+  if (query.view === "history") {
+    const ids = new Set(matches.map((link) => link.id));
+    const unfiltered = ids.size === allLinks.length;
+    const where =
+      !unfiltered && ids.size <= 50 ? { linkId: { in: [...ids] } } : undefined;
+    // Use indexed counts for the common cases. Broad filters need a scan,
+    // but even then retain only the requested page of evidence.
+    const indexed = unfiltered || !!where;
+    total = ids.size && indexed ? await store.history.count(where) : 0;
+    let seen = 0;
+    let cursor: string | null = null;
+    while (
+      ids.size &&
+      (!indexed ||
+        (seen < total && history.length < query.limit && query.offset < total))
+    ) {
+      const page = await store.history.page({
+        ...(where ? { where } : {}),
+        orderBy: { at: "desc" },
+        limit: indexed ? Math.min(100, query.offset + query.limit - seen) : 100,
+        ...(cursor ? { cursor } : {}),
+      });
+      for (const entry of page.items) {
+        if (!indexed && !ids.has(entry.linkId)) continue;
+        if (seen >= query.offset && history.length < query.limit)
+          history.push(entry);
+        seen++;
+      }
+      cursor = page.cursor;
+      if (!cursor) break;
+    }
+    if (!indexed) total = seen;
+  }
   const historyIds = new Set(history.map((entry) => entry.linkId));
   const links =
     query.view === "history"
@@ -128,7 +156,7 @@ export async function adminSnapshot(
     links,
     occurrences: allOccurrences.filter((entry) => ids.has(entry.linkId)),
     history,
-    total: query.view === "history" ? matchingHistory.length : matches.length,
+    total,
     settings,
     worker,
     scheduled: scheduled.some((task) => task.name === TASK),

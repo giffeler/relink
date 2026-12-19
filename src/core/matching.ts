@@ -149,7 +149,7 @@ export class SimilarityProvider implements EncyclopediaProvider {
     if (
       result.kind !== "healthy" ||
       !result.evidence ||
-      !result.evidence.title ||
+      (!result.evidence.title && host !== "grokipedia.com") ||
       result.evidence.title.length > 500 ||
       !result.evidence.introduction
     )
@@ -384,11 +384,17 @@ export class SimilarityProvider implements EncyclopediaProvider {
           Math.max(...aliases.map((t) => titleSimilarity(t, a[1]))),
       )
       .slice(0, 5);
+    const searchComplete = complete;
     const targets = new Map<string, PageEvidence>();
-    for (const [url] of shortlist) {
+    const labels = new Map<string, string>();
+    for (const [url, label] of shortlist) {
       try {
         const e = await this.article(url, "grokipedia.com", "/page/");
-        if (e) targets.set(checkUrl(e.canonical), e);
+        if (e) {
+          const key = checkUrl(e.canonical);
+          targets.set(key, e);
+          labels.set(key, label);
+        }
       } catch {
         complete = false;
       }
@@ -412,12 +418,19 @@ export class SimilarityProvider implements EncyclopediaProvider {
     assessment.candidates = entries
       .map(([url, e], i): MatchCandidate => {
         const score = scores[i] ?? -1;
+        const label = e.title || labels.get(url) || "";
         const titleScore = Math.max(
-          ...aliases.map((t) => titleSimilarity(t, e.title)),
+          ...aliases.map((t) => titleSimilarity(t, label)),
         );
         let reason = "article-mismatch";
         let decision: MatchCandidate["decision"] = "rejected";
-        if (baseLanguage(e.language) !== language) reason = "language-mismatch";
+        if (!e.title) {
+          // A search label cannot verify identity. The fetched introduction
+          // still competes on similarity and prevents a missing-topic draft.
+          reason = "target-evidence-missing";
+          decision = "review";
+        } else if (baseLanguage(e.language) !== language)
+          reason = "language-mismatch";
         else if (e.disambiguation || identityConflict(sourceEvidence, e))
           reason = "identity-conflict";
         else if (!hasFragments(e, fragments)) {
@@ -430,10 +443,14 @@ export class SimilarityProvider implements EncyclopediaProvider {
           reason = "article-mismatch";
           decision = "review";
         }
-        return { url, title: e.title, score, titleScore, decision, reason };
+        return { url, title: label, score, titleScore, decision, reason };
       })
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
-    if (!complete) return finish("unavailable", "search-unavailable");
+    if (!complete)
+      return finish(
+        "unavailable",
+        searchComplete ? "target-unavailable" : "search-unavailable",
+      );
     const best = assessment.candidates.find((c) => c.decision === "eligible");
     if (best) {
       if (
@@ -441,7 +458,8 @@ export class SimilarityProvider implements EncyclopediaProvider {
           (c) =>
             c.url !== best.url &&
             c.decision !== "rejected" &&
-            (c.score ?? -1) >= (best.score ?? 0) - 0.06,
+            ((c.score ?? -1) >= (best.score ?? 0) - 0.06 ||
+              (c.reason === "target-evidence-missing" && c.titleScore >= 0.88)),
         )
       )
         return finish("ambiguous", "multiple-candidates");
@@ -463,8 +481,15 @@ export class SimilarityProvider implements EncyclopediaProvider {
         },
       };
     }
-    if (assessment.candidates.some((c) => c.decision === "review"))
-      return finish("ambiguous", "article-mismatch");
+    const review = assessment.candidates.find((c) => c.decision === "review");
+    if (review)
+      return finish(
+        "ambiguous",
+        review.reason === "fragment-mismatch" ||
+          review.reason === "target-evidence-missing"
+          ? review.reason
+          : "article-mismatch",
+      );
     const previous = link.matching?.suggestion;
     assessment.suggestion =
       previous?.topic === source.title

@@ -440,6 +440,15 @@ export class RelinkEngine {
         occurrences.map((occurrence) => new URL(occurrence.originalUrl).hash),
       ),
     ];
+    const destinationLog: LogFields = {};
+    const checkDestination = async (url: string) => {
+      const checked = await checker.check(url);
+      destinationLog["destinationResult"] = checked.kind;
+      destinationLog["destinationStatus"] = checked.status;
+      destinationLog["destinationReason"] =
+        checked.kind === "healthy" ? null : checked.reason;
+      return checked;
+    };
     let matched = false;
     const softMatching = this.dependencies.options.matching;
     if (
@@ -471,9 +480,13 @@ export class RelinkEngine {
         topScore: discovery.assessment?.candidates[0]?.score ?? null,
       });
       if (discovery.kind === "found") {
+        const unchanged =
+          link.replacement?.kind === discovery.replacement.kind &&
+          link.replacement.url === discovery.replacement.url;
         link.replacement = discovery.replacement;
-        event =
-          discovery.replacement.kind === "wikipedia"
+        event = unchanged
+          ? "checked"
+          : discovery.replacement.kind === "wikipedia"
             ? "wikipedia-corrected"
             : "grokipedia-applied";
         link.review =
@@ -517,7 +530,7 @@ export class RelinkEngine {
             : Math.max(result.retryAt ?? 0, backoffAt);
         link.review = { dueAt: link.nextCheckAt, reason: "unverifiable" };
         if (link.replacement && !matched) {
-          const replacement = await checker.check(link.replacement.url);
+          const replacement = await checkDestination(link.replacement.url);
           if (replacement.kind === "broken") {
             if (link.replacement.kind !== "manual") link.replacement = null;
             link.review = { dueAt: now, reason: "replacement-failed" };
@@ -546,7 +559,7 @@ export class RelinkEngine {
             link.nextCheckAt = link.recoveryAt + DAY;
           }
         } else if (link.replacement?.kind === "grokipedia") {
-          const replacement = await checker.check(link.replacement.url);
+          const replacement = await checkDestination(link.replacement.url);
           if (replacement.kind !== "healthy") {
             link.replacement = null;
             link.review = null;
@@ -554,7 +567,7 @@ export class RelinkEngine {
             event = "original-restored";
           }
         } else if (link.replacement?.kind === "manual") {
-          const replacement = await checker.check(link.replacement.url);
+          const replacement = await checkDestination(link.replacement.url);
           if (replacement.kind !== "healthy")
             link.review = { dueAt: now, reason: "replacement-failed" };
         } else if (
@@ -605,7 +618,7 @@ export class RelinkEngine {
               ? Math.max(now + DAY, link.firstFailureAt + 3 * DAY)
               : now + settings.reviewDays * DAY;
         if (link.replacement && !matched) {
-          const replacement = await checker.check(link.replacement.url);
+          const replacement = await checkDestination(link.replacement.url);
           if (replacement.kind === "broken") {
             if (link.replacement.kind !== "manual") link.replacement = null;
             link.review = { dueAt: now, reason: "replacement-failed" };
@@ -655,6 +668,7 @@ export class RelinkEngine {
       status: result.status,
       reason: result.kind === "healthy" ? null : result.reason,
       replacement: link.replacement?.kind ?? null,
+      ...destinationLog,
       historyEvent: event,
       nextCheckAt: link.nextCheckAt,
     });

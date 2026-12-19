@@ -1,6 +1,10 @@
 import type { Messages } from "@lingui/core";
 
 export const en = {
+  matchUntitled: "Missing article heading. Only a search label is available.",
+  matchTargetUnavailable: "A candidate article could not be verified",
+  matchSearchUnavailable: "The article search could not be completed",
+  matchModelUnavailable: "The local similarity service is unavailable",
   matchEligible: "Verified candidate",
   matchReview: "Needs review",
   matchRejected: "Not suitable",
@@ -165,6 +169,11 @@ export const en = {
 } satisfies Messages;
 export type MessageKey = keyof typeof en;
 export const de = {
+  matchUntitled:
+    "Artikelüberschrift fehlt. Nur der Titel aus der Suche liegt vor.",
+  matchTargetUnavailable: "Ein Artikel konnte nicht geprüft werden",
+  matchSearchUnavailable: "Die Artikelsuche konnte nicht abgeschlossen werden",
+  matchModelUnavailable: "Der lokale Ähnlichkeitsdienst ist nicht verfügbar",
   matchEligible: "Geprüfter Kandidat",
   matchReview: "Prüfung erforderlich",
   matchRejected: "Nicht geeignet",

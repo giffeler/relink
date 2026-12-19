@@ -71,6 +71,10 @@ it("persists matching evidence, applies verified rules, removes uncertain rules 
     await engine.checkLink(link, settings, checker);
     expect(effectiveDestination(link, url, settings)).toBe(destination);
     expect((await store.history.all())[0]?.matching?.status).toBe("matched");
+    await engine.checkLink(link, settings, checker);
+    expect(
+      (await store.history.all()).map((entry) => entry.event).sort(),
+    ).toEqual(["checked", "grokipedia-applied"]);
     result = {
       kind: "unavailable",
       reason: "semantic-unavailable",
@@ -85,7 +89,7 @@ it("persists matching evidence, applies verified rules, removes uncertain rules 
     expect(link.review?.reason).toBe("grokipedia-ambiguous");
     link.automaticDisabled = true;
     await engine.checkLink(link, settings, checker);
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
     link.automaticDisabled = false;
     link.replacement = {
       kind: "manual",
@@ -94,7 +98,7 @@ it("persists matching evidence, applies verified rules, removes uncertain rules 
       reason: "editor-override",
     };
     await engine.checkLink(link, settings, checker);
-    expect(calls).toBe(2);
+    expect(calls).toBe(3);
     expect(link.replacement.kind).toBe("manual");
   } finally {
     await db.destroy();
