@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.11 - 2026-12-19
+
+- Update Zod to 4.6.7 and refresh Astro, its Node adapter, Vitest and affected transitive dependencies across the workspace and examples.
+- Reuse the workspace dependency policy for the isolated package test.
+
 ## 0.2.10 - 2026-12-19
 
 - Keep untitled Grokipedia articles with usable introductions in the competition for a match. They cannot become destinations or justify a missing-topic draft. Close competitors and matching search labels still require review.

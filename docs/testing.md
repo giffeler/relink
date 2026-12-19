@@ -24,7 +24,7 @@ Platform tests use the actual EmDash `PluginStorageRepository` and native Node S
 
 Request-policy regressions cover large complete HTML, hard byte limits, a single GET per ordinary target, explicit HEAD refusals, challenge responses at HTTP 200/403/503, configurable crawler identity, host cooldowns across URLs/redirects/restarts, concurrent cooldown updates, progressive retry intervals, recovery resets and pre-upgrade records. Deferring a host must not overwrite a sibling link's prior evidence or prevent unrelated hosts from being checked.
 
-The workspace and isolated example pin vulnerable transitive versions of sharp to 0.35.4 and Undici 7 to 7.29.0. These patches address upstream [sharp](https://github.com/lovell/sharp/security/advisories/GHSA-rgj7-g3m4-5g8c) and [Undici](https://github.com/nodejs/undici/security/advisories/GHSA-4cwx-7wf7-3272) advisories. The plugin's own runtime dependencies are parse5 and Zod; consuming sites manage their EmDash/Astro dependency updates independently.
+The isolated example uses the workspace dependency overrides and release-age policy with its own installation boundary. Run `pnpm audit` at the repository root and in `work/package-site` after the package test. The plugin imports parse5 and Zod at runtime. Consuming sites manage their own EmDash and Astro updates.
 
 `pnpm test:package` builds a tarball, installs it into `work/package-site` with a separate dependency boundary, seeds EmDash, builds Astro, and checks its published page and authenticated plugin API. Test-only loopback authentication is copied into this isolated fixture and is not included in the package or normal examples. `--prepare-only` prepares that site for the browser suite. Never deploy `work/package-site`.
 

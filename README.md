@@ -2,7 +2,7 @@
 
 External link maintenance for EmDash. Relink inventories published links, checks them in the background, uses verified Wayback captures after repeated failures, and keeps a review history. Original content, drafts and revisions are never rewritten.
 
-**Compatibility:** Compatibility with **EmDash 1.3.0** has been tested and confirmed. The automated compatibility matrix covers EmDash 0.38.0, 0.39.0, 0.40.0, 0.41.0 and 0.42.0, with matching `@emdash-cms/admin` versions. The default development and example fixtures use 0.42.0, Astro 7.3.1, React 19 and Lingui 5. English and German interfaces; automatic or forced text direction. This is a native plugin, installed through your site's configuration; it is not a sandbox marketplace bundle. See the [validation scope](docs/testing.md).
+**Compatibility:** Compatibility with **EmDash 1.3.0** has been tested and confirmed. The automated compatibility matrix covers EmDash 0.38.0, 0.39.0, 0.40.0, 0.41.0 and 0.42.0, with matching `@emdash-cms/admin` versions. The default development and example fixtures use 0.42.0, Astro 7.5.1, React 19 and Lingui 5. English and German interfaces; automatic or forced text direction. This is a native plugin, installed through your site's configuration; it is not a sandbox marketplace bundle. See the [validation scope](docs/testing.md).
 
 **Licensing:** [Relink Noncommercial License 1.0](LICENSE). Noncommercial use is free; commercial use of material governed by the new license requires a separate agreement with **gekko mbH** at [info2504@gekko.de](mailto:info2504@gekko.de). This is source-available software, not OSI-approved open source. **The previously released 0.1.0 code retains its MIT permissions, including commercial use.** The licensing transition started with version 0.2.0. See [licensing and commercial use](docs/licensing.md) for the exact scope and the rights needed for external contributions.
 
@@ -24,7 +24,7 @@ pnpm check
 pnpm pack --pack-destination work/artifacts
 ```
 
-The source tree builds Relink **0.2.10**. Install the resulting `emdash-plugin-relink-0.2.10.tgz` in the host site. See the [production audit](docs/operations-2026-10-24.md) for the initial fixes. The optional [local similarity service](docs/local-matching.md) adds alias search, conservative typo repair, reviewable candidates and missing-article suggestion drafts without paid inference. See the [deployment results](docs/operations-local-matching-2026-10-24.md).
+The source tree builds Relink **0.2.11**. Install the resulting `emdash-plugin-relink-0.2.11.tgz` in the host site. See the [production audit](docs/operations-2026-10-24.md) for the initial fixes. The optional [local similarity service](docs/local-matching.md) adds alias search, conservative typo repair, reviewable candidates and missing-article suggestion drafts without paid inference. See the [deployment results](docs/operations-local-matching-2026-10-24.md).
 
 ```ts
 // astro.config.ts

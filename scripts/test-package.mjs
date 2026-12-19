@@ -36,7 +36,9 @@ await writeFile(
 // An empty workspace boundary prevents accidental use of the source checkout.
 await writeFile(
   resolve(directory, "pnpm-workspace.yaml"),
-  "packages:\n  - .\nallowBuilds:\n  esbuild: true\n  sharp: true\noverrides:\n  devalue: 5.9.4\n  smol-toml: 1.7.1\n  kysely: 0.29.5\n  'sharp@<0.35.4': 0.35.4\n  'undici@>=7.0.0 <7.29.0': 7.29.0\n",
+  (await readFile(resolve(root, "pnpm-workspace.yaml"), "utf8"))
+    .replace("  - examples/*\n", "")
+    .replace("  workerd: true\n", ""),
 );
 await cp(
   resolve(root, "tests/fixtures/local-auth.ts"),

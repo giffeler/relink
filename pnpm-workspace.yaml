@@ -18,8 +18,15 @@ minimumReleaseAgeExclude:
   - '@emdash-cms/registry-lexicons@0.6.0 || 0.7.0'
   - '@emdash-cms/registry-moderation@0.2.0'
 overrides:
-  devalue: 5.9.4
+  "devalue@>=5 <6": 5.9.4
   kysely: 0.29.5
-  "sharp@<0.35.4": 0.35.4
-  "undici@>=7.0.0 <7.29.0": 7.29.0
-  smol-toml: 1.7.1
+  "sharp@<0.35.5": 0.35.6
+  "undici@>=7 <7.30.1": 7.30.4
+  "undici@>=8 <8.12.2": 8.12.4
+  smol-toml: 1.9.1
+  "@modelcontextprotocol/sdk@<1.32.0": 1.32.2
+  "@hono/node-server@>=1.19.10 <2.1.6": 2.1.6
+  "css-what@>=3 <8.1.0": 8.1.0
+  "minimatch@>=7 <11.0.8": 11.0.13
+  "zod@>=4 <4.6.6": 4.6.7
+  "ws@>=8 <8.23.0": 8.23.3
